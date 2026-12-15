@@ -86,6 +86,20 @@ input,textarea{width:100%;font:inherit;font-size:16px;padding:12px;min-height:48
 .card{border:1px solid var(--line);padding:clamp(18px,3vw,28px);margin-top:28px}
 .dayhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:24px}
 .dayhead h2{margin:0 auto 0 0}
+.mhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.mhead h2{margin:0 auto 0 0;font-size:24px}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mgrid .dow{font-size:12px;color:var(--mute);text-align:center;padding:4px 0;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.mcell{min-height:88px;border:1px solid var(--line);padding:5px;font-size:12px;cursor:pointer;background:var(--bg);display:flex;flex-direction:column;gap:2px;text-align:left;overflow:hidden}
+.mcell:hover{border-color:var(--ink)}
+.mcell.off{opacity:.3;cursor:default;pointer-events:none}
+.mcell.sel{outline:2px solid var(--ink);outline-offset:-2px}
+.mcell .dn{font-weight:700;margin-bottom:2px}
+.mcell.today .dn{color:#ff2e88}
+.mcell .ev{background:var(--acc);color:var(--on);border-radius:3px;padding:1px 5px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcell .more{color:var(--mute);font-size:11px}
+.mcell .cnt{display:none}
+@media(max-width:640px){.mcell{min-height:46px;padding:3px}.mcell .ev,.mcell .more{display:none}.mcell .cnt{display:inline-block;align-self:flex-start;background:var(--acc);color:var(--on);border-radius:999px;min-width:18px;text-align:center;padding:0 5px;font-size:11px;font-weight:700}}
 .kpi{display:flex;flex-wrap:wrap;gap:12px 48px;margin-bottom:24px;color:var(--mute);font-size:15px}
 .kpi strong{display:block;font-size:32px;color:var(--ink);line-height:1.1}
 .ap{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -163,17 +177,18 @@ footer .hood{color:#fff;-webkit-text-stroke:0;text-shadow:none}
 </div></section>
 
 <section class="band" id="app" hidden><div class="in">
- <div class="dayhead">
-  <h2 id="dTitle">Danas</h2>
-  <button class="btn sec" id="dPrev" aria-label="Prethodni dan">‹</button>
-  <input type="date" id="dPick" style="width:auto">
-  <button class="btn sec" id="dNext" aria-label="Sledeći dan">›</button>
-  <button class="btn sec" id="dToday">Danas</button>
+ <div class="mhead">
+  <h2 id="mTitle">Mesec</h2>
+  <button class="btn sec" id="mPrev" aria-label="Prethodni mesec">‹</button>
+  <button class="btn sec" id="mNext" aria-label="Sledeći mesec">›</button>
+  <button class="btn sec" id="mToday">Danas</button>
  </div>
+ <div class="mgrid" id="mgrid"></div>
+ <h2 id="dTitle" style="font-size:22px;margin:28px 0 12px">Dan</h2>
  <div class="kpi" id="kpi"></div>
  <div id="list"><div class="empty">Učitavanje…</div></div>
  <div class="card">
-  <h2 style="font-size:24px;margin-bottom:16px">Dodaj termin (telefonska rezervacija)</h2>
+  <h2 style="font-size:22px;margin-bottom:16px">Dodaj termin (telefonska rezervacija)</h2>
   <form id="af" novalidate>
    <div class="step" style="margin-top:0"><span class="lbl">Usluge</span><div class="chips" id="asvc"></div></div>
    <div class="step"><span class="lbl">Dan</span><div class="days" id="adays"></div></div>
@@ -254,7 +269,7 @@ function freeTimes(){
  const h=hours(parse(st.day)),D=dur();if(!h||!D)return[];
  const now=new Date(),today=st.day===key(now),nm=now.getHours()*60+now.getMinutes();
  const busy=busyByDay[st.day]||[];const o=[];
- for(let t=h[0];t+D<=h[1];t+=15)o.push({t,free:!busy.some(b=>t<b.start+b.dur&&b.start<t+D)&&!(today&&t<=nm+15)});
+ for(let t=h[0];t+D<=h[1];t+=D)o.push({t,free:!busy.some(b=>t<b.start+b.dur&&b.start<t+D)&&!(today&&t<=nm)});
  return o;
 }
 async function loadSlots(day){
@@ -265,8 +280,8 @@ function renderForm(){
  $('svc').innerHTML=SVC.map(s=>`<button type="button" class="chip" data-svc="${s.id}" aria-pressed="${st.svc.includes(s.id)}">${esc(s.n)}<small>${s.d} min · ${rsd(s.p)}</small></button>`).join('');
  const days=openDays();if(!st.day||!days.some(d=>key(d)===st.day))st.day=days.length?key(days[0]):key(new Date());
  $('days').innerHTML=days.map(d=>{const k=key(d);return `<button type="button" class="chip" data-day="${k}" aria-pressed="${st.day===k}">${DN[d.getDay()]}<small>${d.getDate()}. ${MN[d.getMonth()]}</small></button>`}).join('');
- const ts=freeTimes();if(st.time!=null&&!ts.some(x=>x.t===st.time&&x.free))st.time=null;
- $('times').innerHTML=!dur()?'<div class="empty">Izaberite bar jednu uslugu.</div>':ts.some(x=>x.free)?ts.map(x=>`<button type="button" class="chip" data-time="${x.t}" aria-pressed="${st.time===x.t}" ${x.free?'':'disabled'}>${hm(x.t)}</button>`).join(''):'<div class="empty">Nema slobodnih termina za ovaj dan.</div>';
+ const ts=freeTimes().filter(x=>x.free);if(st.time!=null&&!ts.some(x=>x.t===st.time))st.time=null;
+ $('times').innerHTML=!dur()?'<div class="empty">Izaberite bar jednu uslugu.</div>':ts.length?ts.map(x=>`<button type="button" class="chip" data-time="${x.t}" aria-pressed="${st.time===x.t}">${hm(x.t)}</button>`).join(''):'<div class="empty">Nema slobodnih termina za ovaj dan.</div>';
  const d=parse(st.day),c=calc();
  const pr=c.combo?`<s style="opacity:.6">${rsd(c.base)}</s> <strong>${rsd(c.total)}</strong>`:`<strong>${rsd(c.total)}</strong>`;
  $('sum').innerHTML=`${DN[d.getDay()]} ${d.getDate()}. ${MN[d.getMonth()]} · ${st.time==null?'izaberite vreme':hm(st.time)+'–'+hm(st.time+dur())} · ${dur()} min · ${pr}`;
@@ -310,9 +325,11 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 /* ---------- admin deo ---------- */
 let token=sessionStorage.getItem('nb_token')||'';
 let rasDay=key(new Date());
-let bookings=[];
+let monthCur=new Date(); monthCur.setDate(1);
+let allB=[];
 const ast={svc:[SVC[0].id],day:key(new Date()),time:null};
 let adminReady=false;
+const MF=['Januar','Februar','Mart','April','Maj','Jun','Jul','Avgust','Septembar','Oktobar','Novembar','Decembar'];
 async function acall(p){return api(Object.assign({token},p));}
 function showGate(msg){$('gate').hidden=false;$('app').hidden=true;$('gmsg').textContent=msg||''}
 function showApp(){$('gate').hidden=true;$('app').hidden=false}
@@ -321,24 +338,49 @@ $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')tryLogin()});
 async function tryLogin(){
  token=$('pw').value.trim();if(!token)return;
  $('gmsg').className='msg';$('gmsg').textContent='Provera…';
- try{await acall({action:'list',date:rasDay});sessionStorage.setItem('nb_token',token);$('gmsg').textContent='';showApp();initAdmin();load();}
+ try{await acall({action:'list',date:rasDay});sessionStorage.setItem('nb_token',token);$('gmsg').textContent='';showApp();initAdmin();loadMonth();}
  catch(err){$('gmsg').className='msg err';$('gmsg').textContent=(err.message==='unauthorized')?'Pogrešna lozinka.':'Greška u povezivanju.';token='';}
 }
 $('logout').onclick=e=>{e.preventDefault();sessionStorage.removeItem('nb_token');token='';location.hash='';};
-async function load(){
+function fmtCreated(v){if(!v)return'';const d=new Date(v);if(isNaN(d))return String(v);return d.getDate()+'. '+MN[d.getMonth()]+' '+d.getFullYear()+'. u '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function shortSvc(s){return String(s).split(',').map(x=>x.trim().split(' ')[0]).join('+')}
+async function loadMonth(){
  $('dbnote').textContent='Učitavanje…';
- try{const r=await acall({action:'list',date:rasDay});bookings=r.bookings||[];$('dbnote').textContent='';renderRas();}
+ const first=new Date(monthCur.getFullYear(),monthCur.getMonth(),1);
+ const last=new Date(monthCur.getFullYear(),monthCur.getMonth()+1,0);
+ try{const r=await acall({action:'list',from:key(first),to:key(last)});allB=r.bookings||[];$('dbnote').textContent='';renderMonth();renderDay();}
  catch(err){if(err.message==='unauthorized'){showGate('Sesija je istekla. Prijavite se ponovo.');return}$('dbnote').textContent='Greška pri učitavanju.'}
 }
-function renderRas(){
+function renderMonth(){
+ const y=monthCur.getFullYear(),m=monthCur.getMonth();
+ $('mTitle').textContent=MF[m]+' '+y+'.';
+ const off=(new Date(y,m,1).getDay()+6)%7, dim=new Date(y,m+1,0).getDate(), todayK=key(new Date());
+ const byDay={};allB.filter(b=>b.status!=='cancelled').forEach(b=>{(byDay[b.date]=byDay[b.date]||[]).push(b)});
+ let h=['Pon','Uto','Sre','Čet','Pet','Sub','Ned'].map(d=>`<div class="dow">${d}</div>`).join('');
+ for(let i=0;i<off;i++)h+='<div class="mcell off"></div>';
+ for(let d=1;d<=dim;d++){
+  const k=y+'-'+pad(m+1)+'-'+pad(d);
+  const evs=(byDay[k]||[]).sort((a,b)=>a.start-b.start);
+  const chips=evs.slice(0,3).map(b=>`<div class="ev" title="${esc(hm(+b.start)+'–'+hm(+b.start+ +b.dur)+' · '+b.services+' · '+b.name)}">${hm(+b.start)} ${esc(shortSvc(b.services))}</div>`).join('');
+  const more=evs.length>3?`<div class="more">+${evs.length-3} još</div>`:'';
+  const cnt=evs.length?`<div class="cnt">${evs.length}</div>`:'';
+  h+=`<div class="mcell${k===rasDay?' sel':''}${k===todayK?' today':''}" data-day="${k}"><div class="dn">${d}</div>${chips}${more}${cnt}</div>`;
+ }
+ $('mgrid').innerHTML=h;
+}
+$('mgrid').addEventListener('click',e=>{const c=e.target.closest('.mcell[data-day]');if(!c)return;rasDay=c.dataset.day;renderMonth();renderDay();$('dTitle').scrollIntoView({behavior:'smooth',block:'start'})});
+$('mPrev').onclick=()=>{monthCur=new Date(monthCur.getFullYear(),monthCur.getMonth()-1,1);loadMonth()};
+$('mNext').onclick=()=>{monthCur=new Date(monthCur.getFullYear(),monthCur.getMonth()+1,1);loadMonth()};
+$('mToday').onclick=()=>{monthCur=new Date();monthCur.setDate(1);rasDay=key(new Date());loadMonth()};
+function renderDay(){
  const d=parse(rasDay),today=key(new Date());
- $('dTitle').textContent=(rasDay===today?'Danas, ':'')+DN[d.getDay()]+' '+d.getDate()+'. '+MN[d.getMonth()];
- $('dPick').value=rasDay;
- const day=[...bookings].sort((a,b)=>a.start-b.start),act=day.filter(b=>b.status!=='cancelled');
+ $('dTitle').textContent=(rasDay===today?'Danas · ':'')+DN[d.getDay()]+' '+d.getDate()+'. '+MN[d.getMonth()]+' '+d.getFullYear()+'.';
+ const day=allB.filter(b=>b.date===rasDay).sort((a,b)=>a.start-b.start),act=day.filter(b=>b.status!=='cancelled');
  $('kpi').innerHTML=`<div><strong>${act.length}</strong>termina</div><div><strong>${rsd(act.reduce((a,b)=>a+(+b.price||0),0))}</strong>očekivani prihod</div>`;
  $('list').innerHTML=day.length?day.map(b=>{
   const cls=b.status==='done'?' done':b.status==='cancelled'?' can':'';
-  return `<div class="ap${cls}"><strong>${hm(+b.start)}–${hm(+b.start+ +b.dur)}</strong><div>${esc(b.name)} · ${esc(b.phone)}<div class="s">${esc(b.services)}</div></div><div>${b.status==='booked'?`<button data-act="status" data-s="done" data-id="${esc(b.id)}">Završeno</button><button data-act="cancel" data-id="${esc(b.id)}">Otkaži</button>`:`<button data-act="status" data-s="booked" data-id="${esc(b.id)}">Vrati</button>`}</div></div>`}).join(''):'<div class="empty">Nema zakazanih termina za ovaj dan.</div>';
+  const when=b.created?`<div class="s">Rezervisano: ${esc(fmtCreated(b.created))}</div>`:'';
+  return `<div class="ap${cls}"><strong>${hm(+b.start)}–${hm(+b.start+ +b.dur)}</strong><div>${esc(b.name)} · ${esc(b.phone)}<div class="s">${esc(b.services)}</div>${when}</div><div>${b.status==='booked'?`<button data-act="status" data-s="done" data-id="${esc(b.id)}">Završeno</button><button data-act="cancel" data-id="${esc(b.id)}">Otkaži</button>`:`<button data-act="status" data-s="booked" data-id="${esc(b.id)}">Vrati</button>`}</div></div>`}).join(''):'<div class="empty">Nema termina za ovaj dan.</div>';
 }
 $('list').addEventListener('click',async e=>{
  const btn=e.target.closest('button[data-act]');if(!btn)return;
@@ -346,28 +388,24 @@ $('list').addEventListener('click',async e=>{
  try{
   if(btn.dataset.act==='cancel'){if(!confirm('Otkazati ovaj termin? Briše se i iz Google kalendara.')){btn.disabled=false;return}await acall({action:'cancel',id});}
   else await acall({action:'status',id,status:btn.dataset.s});
-  await load();
+  await loadMonth();
  }catch(err){$('dbnote').textContent='Izmena nije sačuvana.';btn.disabled=false;}
 });
-const ashift=n=>{const d=parse(rasDay);d.setDate(d.getDate()+n);rasDay=key(d);load()};
-$('dPrev').onclick=()=>ashift(-1);$('dNext').onclick=()=>ashift(1);
-$('dToday').onclick=()=>{rasDay=key(new Date());load()};
-$('dPick').onchange=e=>{if(e.target.value){rasDay=e.target.value;load()}};
 const asel=()=>SVC.filter(s=>ast.svc.includes(s.id));
 const adur=()=>asel().reduce((a,s)=>a+s.d,0);
 function acalc(){const base=asel().reduce((a,s)=>a+s.p,0);const combo=ast.svc.includes('sis')&&ast.svc.includes('bra');return{total:combo?base-(800+500-COMBO):base}}
 function aFree(){
  const h=hours(parse(ast.day)),D=adur();if(!h||!D)return[];
- const busy=(ast.day===rasDay?bookings:[]).filter(b=>b.status!=='cancelled');const o=[];
- for(let t=h[0];t+D<=h[1];t+=15)o.push({t,free:!busy.some(b=>t<+b.start+ +b.dur&&+b.start<t+D)});return o;
+ const busy=allB.filter(b=>b.date===ast.day&&b.status!=='cancelled');const o=[];
+ for(let t=h[0];t+D<=h[1];t+=D)o.push({t,free:!busy.some(b=>t<+b.start+ +b.dur&&+b.start<t+D)});return o;
 }
-function aDays(){const o=[],d=new Date();d.setHours(0,0,0,0);const end=new Date(d);end.setDate(end.getDate()+30);while(d<=end){if(hours(d))o.push(new Date(d));d.setDate(d.getDate()+1)}return o}
+function aDays(){const o=[],d=new Date();d.setHours(0,0,0,0);const end=new Date(d);end.setDate(end.getDate()+60);while(d<=end){if(hours(d))o.push(new Date(d));d.setDate(d.getDate()+1)}return o}
 function renderAdd(){
  $('asvc').innerHTML=SVC.map(s=>`<button type="button" class="chip" data-svc="${s.id}" aria-pressed="${ast.svc.includes(s.id)}">${esc(s.n)}<small>${s.d} min</small></button>`).join('');
  const days=aDays();if(!days.some(d=>key(d)===ast.day))ast.day=key(days[0]);
- $('adays').innerHTML=days.slice(0,10).map(d=>{const k=key(d);return `<button type="button" class="chip" data-day="${k}" aria-pressed="${ast.day===k}">${DN[d.getDay()]}<small>${d.getDate()}. ${MN[d.getMonth()]}</small></button>`}).join('');
- const ts=aFree();if(ast.time!=null&&!ts.some(x=>x.t===ast.time&&x.free))ast.time=null;
- $('atimes').innerHTML=!adur()?'<div class="empty">Izaberite uslugu.</div>':ts.some(x=>x.free)?ts.map(x=>`<button type="button" class="chip" data-time="${x.t}" aria-pressed="${ast.time===x.t}" ${x.free?'':'disabled'}>${hm(x.t)}</button>`).join(''):'<div class="empty">Nema slobodnih termina.</div>';
+ $('adays').innerHTML=days.slice(0,14).map(d=>{const k=key(d);return `<button type="button" class="chip" data-day="${k}" aria-pressed="${ast.day===k}">${DN[d.getDay()]}<small>${d.getDate()}. ${MN[d.getMonth()]}</small></button>`}).join('');
+ const ts=aFree().filter(x=>x.free);if(ast.time!=null&&!ts.some(x=>x.t===ast.time))ast.time=null;
+ $('atimes').innerHTML=!adur()?'<div class="empty">Izaberite uslugu.</div>':ts.length?ts.map(x=>`<button type="button" class="chip" data-time="${x.t}" aria-pressed="${ast.time===x.t}">${hm(x.t)}</button>`).join(''):'<div class="empty">Nema slobodnih termina.</div>';
  const d=parse(ast.day),c=acalc();
  $('asum').textContent=`${DN[d.getDay()]} ${d.getDate()}. ${MN[d.getMonth()]} · ${ast.time==null?'izaberite vreme':hm(ast.time)+'–'+hm(ast.time+adur())} · ${adur()} min · ${rsd(c.total)}`;
 }
@@ -389,7 +427,7 @@ $('af').addEventListener('submit',async e=>{
   await acall({action:'add',services:ast.svc,date:ast.day,start:ast.time,name,phone,note});
   m.className='msg ok';m.textContent='Termin je dodat.';
   $('an').value='';$('ap').value='';$('ax').value='';ast.time=null;
-  if(ast.day===rasDay)await load(); else renderAdd();
+  const dd=parse(ast.day);monthCur=new Date(dd.getFullYear(),dd.getMonth(),1);rasDay=ast.day;await loadMonth();renderAdd();
  }catch(err){m.className='msg err';m.textContent=err.message==='taken'?'Termin se preklapa sa postojećim.':'Greška pri dodavanju.';}
  finally{btn.disabled=false;}
 });
@@ -403,7 +441,7 @@ function route(){
  document.querySelector('nav').classList.toggle('solid',admin);
  if(admin){
   if(!S.API_URL){showGate('Nije podešen API_URL u kodu.');}
-  else if(token){showApp();initAdmin();load().catch(()=>showGate(''));}
+  else if(token){showApp();initAdmin();loadMonth().catch(()=>showGate(''));}
   else showGate('');
   scrollTo(0,0);
  }
