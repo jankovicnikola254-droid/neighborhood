@@ -172,7 +172,7 @@ footer .hood{color:#fff;-webkit-text-stroke:0;text-shadow:none}
    <div><label class="lbl" for="fn">Ime i prezime</label><input id="fn" autocomplete="name" required></div>
    <div><label class="lbl" for="fp">Telefon</label><input id="fp" type="tel" autocomplete="tel" required></div>
   </div>
-  <div class="step"><label class="lbl" for="fe">Mejl</label><input id="fe" type="email" autocomplete="email" required></div>
+  <div class="step"><label class="lbl" for="fe">Mejl (nije obavezno)</label><input id="fe" type="email" autocomplete="email"></div>
   <div class="step"><label class="lbl" for="fx">Napomena (nije obavezno)</label><input id="fx" placeholder="npr. kraće sa strane…"></div>
   <div class="sum"><span id="sum"></span><button class="btn" type="submit">Potvrdi termin</button></div>
   <div class="msg" id="msg" role="status"></div>
@@ -223,7 +223,7 @@ footer .hood{color:#fff;-webkit-text-stroke:0;text-shadow:none}
 
 <a class="fab" href="#zakazivanje">Zakaži termin</a>
 <footer class="band"><div class="in">
- <div><strong style="color:#fff">Neighbor<span class="hood">hood</span></strong><br><span id="fAddr"></span></div>
+ <div><strong style="color:#fff">Neighbor<span class="hood">hood</span></strong></div>
  <div id="fHours"></div>
  <div><a href="#admin">Raspored termina (osoblje)</a></div>
 </div></footer>
@@ -278,8 +278,7 @@ const hours=d=>S.hours[d.getDay()]||null;
 /* ---------- javni deo ---------- */
 const st={svc:[SVC[0].id],day:null,time:null};
 let busyByDay={};
-$('fAddr').textContent=S.address+' · '+S.phone;
-$('fHours').textContent='Uto–Pet 10–18 · Sub 12–17 · Ned i Pon zatvoreno';
+$('fHours').textContent='Uto–Pet 11–18 · Sub 12–17 · Ned i Pon zatvoreno';
 const GALP=S.gallery.filter(g=>g.src);
 $('gal').innerHTML=S.gallery.map(g=>g.src?`<figure role="button" tabindex="0" data-i="${GALP.indexOf(g)}"><img src="${esc(g.src)}" alt="${esc(g.t)}" loading="lazy"></figure>`:`<figure><span class="ph">Fotografija</span></figure>`).join('');
 $('price').innerHTML=SVC.map(s=>`<div><span>${esc(s.n)}</span><em>${s.d} min</em><b>${rsd(s.p)}</b></div>`).join('')+`<div><span>Šišanje + uređivanje brade</span><em>30 min · kombo</em><b><s style="opacity:.5">${rsd(800+500)}</s> ${rsd(COMBO)}</b></div>`;
@@ -322,7 +321,7 @@ $('bf').addEventListener('submit',async e=>{
  if(st.time==null){m.textContent='Izaberite vreme termina.';return}
  if(!name){m.textContent='Unesite ime i prezime.';$('fn').focus();return}
  if(phone.replace(/\D/g,'').length<6){m.textContent='Unesite ispravan broj telefona.';$('fp').focus();return}
- if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){m.textContent='Unesite ispravan mejl.';$('fe').focus();return}
+ if(email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){m.textContent='Unesite ispravan mejl.';$('fe').focus();return}
  if(!S.API_URL){m.textContent='Zakazivanje nije povezano sa serverom.';return}
  const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;m.className='msg';m.textContent='Slanje…';
  try{
