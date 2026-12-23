@@ -76,9 +76,9 @@ body.admin .fab{display:none}
 @media(max-width:560px){.lb .nav{display:none}}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 .price{border-top:1px solid var(--ink)}
-.price div{display:flex;gap:16px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
-.price span{flex:1;font-size:18px;font-weight:500}.price em{font-style:normal;color:var(--mute);font-size:15px;margin-right:8px}
-.price b{font-size:18px;white-space:nowrap}
+.price div{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--line)}
+.price span{flex:1 1 auto;font-size:18px;font-weight:500}.price em{font-style:normal;color:var(--mute);font-size:15px;margin-right:8px}
+.price b{font-size:18px;white-space:nowrap;margin-left:auto}
 .alt{background:var(--soft)}
 form{max-width:720px}
 .step{margin-top:28px}
@@ -281,7 +281,7 @@ let busyByDay={};
 $('fHours').textContent='Uto–Pet 11–18 · Sub 12–17 · Ned i Pon zatvoreno';
 const GALP=S.gallery.filter(g=>g.src);
 $('gal').innerHTML=S.gallery.map(g=>g.src?`<figure role="button" tabindex="0" data-i="${GALP.indexOf(g)}"><img src="${esc(g.src)}" alt="${esc(g.t)}" loading="lazy"></figure>`:`<figure><span class="ph">Fotografija</span></figure>`).join('');
-$('price').innerHTML=SVC.map(s=>`<div><span>${esc(s.n)}</span><em>${s.d} min</em><b>${rsd(s.p)}</b></div>`).join('')+`<div><span>Šišanje + uređivanje brade</span><em>30 min · kombo</em><b><s style="opacity:.5">${rsd(800+500)}</s> ${rsd(COMBO)}</b></div>`;
+$('price').innerHTML=SVC.map(s=>`<div><span>${esc(s.n)}</span><em>${s.d} min</em><b>${rsd(s.p)}</b></div>`).join('')+`<div><span>Šišanje + uređivanje brade</span><em>60 min · kombo</em><b><s style="opacity:.5">${rsd(800+500)}</s> ${rsd(COMBO)}</b></div>`;
 const sel=()=>SVC.filter(s=>st.svc.includes(s.id));
 const dur=()=>{if(!st.svc.length)return 0;return (st.svc.includes('sis')&&st.svc.includes('bra'))?60:30;};
 function calc(){const base=sel().reduce((a,s)=>a+s.p,0);const combo=st.svc.includes('sis')&&st.svc.includes('bra');return{base,combo,total:combo?base-(800+500-COMBO):base}}
