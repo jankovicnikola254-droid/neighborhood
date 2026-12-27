@@ -321,7 +321,7 @@ function renderForm(){
  const days=openDays();if(!st.day||!days.some(d=>key(d)===st.day))st.day=days.length?key(days[0]):key(new Date());
  $('days').innerHTML=days.map(d=>{const k=key(d);return `<button type="button" class="chip" data-day="${k}" aria-pressed="${st.day===k}">${DN[d.getDay()]}<small>${d.getDate()}. ${MN[d.getMonth()]}</small></button>`}).join('');
  const ts=freeTimes().filter(x=>x.free);if(st.time!=null&&!ts.some(x=>x.t===st.time))st.time=null;
- $('times').innerHTML=!dur()?'<div class="empty">Izaberite bar jednu uslugu.</div>':ts.length?ts.map(x=>`<button type="button" class="chip" data-time="${x.t}" aria-pressed="${st.time===x.t}">${hm(x.t)}</button>`).join(''):'<div class="empty">Nema slobodnih termina za ovaj dan.</div>';
+ $('times').innerHTML=!dur()?'<div class="empty">Izaberite bar jednu uslugu.</div>':!Array.isArray(busyByDay[st.day])?'<div class="empty">Učitavam slobodne termine…</div>':ts.length?ts.map(x=>`<button type="button" class="chip" data-time="${x.t}" aria-pressed="${st.time===x.t}">${hm(x.t)}</button>`).join(''):'<div class="empty">Nema slobodnih termina za ovaj dan.</div>';
  const d=parse(st.day),c=calc();
  const pr=c.combo?`<s style="opacity:.6">${rsd(c.base)}</s> <strong>${rsd(c.total)}</strong>`:`<strong>${rsd(c.total)}</strong>`;
  $('sum').innerHTML=`${DN[d.getDay()]} ${d.getDate()}. ${MN[d.getMonth()]} · ${st.time==null?'izaberite vreme':hm(st.time)+'–'+hm(st.time+dur())} · ${dur()} min · ${pr}`;
