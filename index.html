@@ -60,6 +60,12 @@ body.admin .fab{display:none}
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;font-size:14px;font-weight:500;background:linear-gradient(transparent,rgba(0,0,0,.55));color:#fff}
 .gal .ph{color:var(--mute);font-size:14px;text-align:center;padding:20px}
 .gal figure[role=button]{cursor:pointer}
+.notice{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px)}
+.notice .ncard{position:relative;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;max-width:420px;width:100%;padding:30px 24px 26px;box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}
+.notice h3{margin:0 0 14px;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.notice .nbody{font-size:16px;line-height:1.75}
+.notice .nok{margin-top:22px;background:#ff2e88;color:#fff;border:0;border-radius:999px;padding:12px 30px;font-weight:800;font-size:15px;cursor:pointer}
+.notice .nx{position:absolute;top:8px;right:12px;border:0;background:transparent;color:var(--mute);font-size:28px;line-height:1;cursor:pointer}
 .lb{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);display:none;touch-action:pan-y}
 .lb.open{display:block}
 .lb .track{position:absolute;inset:0;display:flex;transition:transform .28s ease;will-change:transform}
@@ -228,6 +234,15 @@ footer .hood{color:#fff;-webkit-text-stroke:0;text-shadow:none}
  <div><a href="#admin">Raspored termina (osoblje)</a></div>
 </div></footer>
 
+<div class="notice" id="notice" role="dialog" aria-modal="true" aria-labelledby="noticeTitle" style="display:none">
+ <div class="ncard">
+  <button class="nx" id="noticeX" aria-label="Zatvori">×</button>
+  <h3 id="noticeTitle">Obaveštenje</h3>
+  <div class="nbody" id="noticeBody"></div>
+  <button class="nok" id="noticeOk">U redu</button>
+ </div>
+</div>
+
 <div class="lb" id="lb" aria-hidden="true">
  <button class="x" id="lbX" aria-label="Zatvori">×</button>
  <button class="nav prev" id="lbPrev" aria-label="Prethodna">‹</button>
@@ -245,6 +260,8 @@ var SALON = {
   address: "Primer adrese, Beograd",
   bookAheadDays: 3,
   comboPrice: 1200,
+  closed: ["2026-12-31","2027-01-01","2027-01-02","2027-01-06","2027-01-07","2027-01-08","2027-01-09","2027-01-10","2027-01-11","2027-01-12","2027-01-13","2027-01-14","2027-01-15"],
+  notice: { title:"Obaveštenje", html:"<b>Neighborhood</b> ne radi <b>31.12.2026</b>, <b>01.01.</b> i <b>02.01.2027</b>.<br>Od <b>03.01.2027</b> ponovo radimo.<br><br>Godišnji odmor: <b>06.01.</b> – <b>15.01.2027</b>." },
   services: [
     { id: "sis", n: "Šišanje",          d: 30, p: 800 },
     { id: "bra", n: "Uređivanje brade", d: 30, p: 500 },
@@ -273,12 +290,14 @@ const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=k=>{const[a,b,c]=k.split('-').map(Number);return new Date(a,b-1,c)};
 const hm=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const rsd=n=>n.toLocaleString('sr-RS')+' RSD';
-const hours=d=>S.hours[d.getDay()]||null;
+const CLOSED=new Set(S.closed||[]);
+ const hours=d=>CLOSED.has(key(d))?null:(S.hours[d.getDay()]||null);
 
 /* ---------- javni deo ---------- */
 const st={svc:[SVC[0].id],day:null,time:null};
 let busyByDay={};
 $('fHours').textContent='Uto–Pet 11–18 · Sub 12–17 · Ned i Pon zatvoreno';
+(function(){var n=S.notice;if(!n)return;var future=(S.closed||[]).some(function(k){return k>=key(new Date());});if(!future)return;var el=$('notice');if(!el)return;$('noticeTitle').textContent=n.title||'Obaveštenje';$('noticeBody').innerHTML=n.html||'';function close(){el.style.display='none';}$('noticeX').onclick=close;$('noticeOk').onclick=close;el.addEventListener('click',function(e){if(e.target===el)close();});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&el.style.display!=='none')close();});el.style.display='flex';})();
 const GALP=S.gallery.filter(g=>g.src);
 $('gal').innerHTML=S.gallery.map(g=>g.src?`<figure role="button" tabindex="0" data-i="${GALP.indexOf(g)}"><img src="${esc(g.src)}" alt="${esc(g.t)}" loading="lazy"></figure>`:`<figure><span class="ph">Fotografija</span></figure>`).join('');
 $('price').innerHTML=SVC.map(s=>`<div><span>${esc(s.n)}</span><em>${s.d} min</em><b>${rsd(s.p)}</b></div>`).join('')+`<div><span>Šišanje + uređivanje brade</span><em>60 min · kombo</em><b><s style="opacity:.5">${rsd(800+500)}</s> ${rsd(COMBO)}</b></div>`;
